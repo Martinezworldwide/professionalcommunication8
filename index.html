@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hofstede Cultural Dimensions – 6-Country Comparison</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#111731;
+      --text:#e8eefc;
+      --muted:#a7b3d9;
+      --grid:rgba(167,179,217,.25);
+      --egypt:#f2994a;
+      --germany:#9aa1a9;
+      --japan:#0f8094;
+      --us:#d0b090;
+      --brazil:#f07d2d;
+      --kenya:#8b8f99;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background:linear-gradient(180deg,var(--bg),#0e1330 40%, #0a0f24); color:var(--text)}
+    .wrap{max-width:1100px; margin:28px auto; padding:20px}
+    .card{background:var(--card); border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.35); padding:22px}
+    h1{font-size:clamp(1.15rem, 1.2rem + 1.2vw, 2rem); margin:0 0 8px}
+    p.sub{margin:0 0 16px; color:var(--muted)}
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0 18px}
+    .legend{display:flex; gap:10px; flex-wrap:wrap}
+    .pill{display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:#0c122b; color:var(--text); border:1px solid rgba(255,255,255,.06)}
+    .dot{width:12px; height:12px; border-radius:50%}
+    canvas{width:100% !important; height:520px !important}
+    footer{margin-top:16px; color:var(--muted); font-size:0.95rem}
+    a{color:#8ab4ff}
+    .tests{margin-top:10px; font-size:.9rem; color:var(--muted)}
+    .tests.pass{color:#7ddc7d}
+    .tests.fail{color:#ff8a8a}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Hofstede Cultural Dimensions – 6-Country Comparison</h1>
+      <p class="sub">Countries: Egypt, Germany, Japan, United States, Brazil, Kenya. Values are 0–100 scores for each dimension.</p>
+      <div class="toolbar">
+        <div class="legend" aria-label="Country color legend">
+          <span class="pill"><span class="dot" style="background:var(--egypt)"></span>Egypt</span>
+          <span class="pill"><span class="dot" style="background:var(--germany)"></span>Germany</span>
+          <span class="pill"><span class="dot" style="background:var(--japan)"></span>Japan</span>
+          <span class="pill"><span class="dot" style="background:var(--us)"></span>United States</span>
+          <span class="pill"><span class="dot" style="background:var(--brazil)"></span>Brazil</span>
+          <span class="pill"><span class="dot" style="background:var(--kenya)"></span>Kenya</span>
+        </div>
+      </div>
+      <canvas id="chart" role="img" aria-label="Grouped bar chart comparing Hofstede dimension scores across six countries"></canvas>
+      <div id="test-out" class="tests" aria-live="polite"></div>
+      <footer>
+        Source: <em>Country Comparison Tool</em>, The Culture Factor (Hofstede Insights framework). See
+        <a href="https://www.theculturefactor.com/countries/" target="_blank" rel="noopener">theculturefactor.com/countries</a>.
+      </footer>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script>
+    // 6 category labels; long ones split into two lines for even spacing
+    const chartLabels = [
+      ['Power','Distance'],
+      'Individualism',
+      ['Motivation towards','Achievement & Success'],
+      ['Uncertainty','Avoidance'],
+      ['Long‑Term','Orientation'],
+      'Indulgence'
+    ];
+
+    const datasets = [
+      { label: 'Egypt', data: [80,13,55,55,22,0], color: '--egypt' },
+      { label: 'Germany', data: [35,79,66,65,57,40], color: '--germany' },
+      { label: 'Japan', data: [54,62,95,92,100,42], color: '--japan' },
+      { label: 'United States', data: [40,60,62,46,50,68], color: '--us' },
+      { label: 'Brazil', data: [69,36,49,76,28,59], color: '--brazil' },
+      { label: 'Kenya', data: [70,4,60,50,11,0], color: '--kenya' }
+    ].map(ds => ({
+      label: ds.label,
+      backgroundColor: getComputedStyle(document.documentElement).getPropertyValue(ds.color).trim(),
+      data: ds.data,
+      // spacing tuned so groups are centered under each label
+      categoryPercentage: 0.78,
+      barPercentage: 0.14
+    }));
+
+    const data = { labels: chartLabels, datasets };
+
+    const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+
+    const chart = new Chart(document.getElementById('chart'), {
+      type: 'bar',
+      data,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { bottom: 24 } }, // room for multi-line labels
+        plugins: {
+          legend: { display: false },
+          title: {
+            display: true,
+            text: "Hofstede’s Cultural Dimensions (0–100)",
+            color: textColor,
+            font: { weight: '600', size: 16 }
+          },
+          tooltip: {
+            callbacks: {
+              title: (items) => Array.isArray(items[0].label) ? items[0].label.join(' ') : items[0].label,
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            offset: true,                             // center bars on ticks
+            ticks: {
+              color: textColor,
+              autoSkip: false,                        // show all 6
+              maxTicksLimit: 6,
+              padding: 8
+            },
+            grid: { display: false }
+          },
+          y: {
+            beginAtZero: true,
+            suggestedMax: 105,
+            ticks: { color: textColor },
+            grid: { color: gridColor }
+          }
+        }
+      }
+    });
+
+    
+  </script>
+</body>
+</html>
